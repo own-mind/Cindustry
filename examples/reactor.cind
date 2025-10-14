@@ -4,26 +4,43 @@
 import draw;  // Imports module that contains necessary functions to work with displays
 import math;
 
-use message1;
 use reactor1;
-use display1;
+use reactor2;
+use reactor3;
+use reactor4;
 
+use display1;
+use message1;
+
+global const number CELL_SIZE = 40;
 global const number THRESHOLD = 0.25;   // In percents
 
 void main(){
-    number level = reactor1.totalLiquids / reactor1.liquidCapacity;
+    clearDisplay();
 
-    print("Coolant Level: ");
-    print(ceil(level * 100));
-    print("%", message1);
+    manageLevel(reactor1, "REACTOR #1", 0, 0);
+    manageLevel(reactor2, "REACTOR #2", 1, 0);
+    manageLevel(reactor3, "REACTOR #3", 0, 1);
+    manageLevel(reactor4, "REACTOR #4", 1, 1);
+
+    printFlush(message1);
+    drawFlush(display1);
+}
+
+void manageLevel(building reactor, string name, number x, number y){
+    number level = reactor.totalLiquids / reactor.liquidCapacity;
 
     if(level <= THRESHOLD){
-        reactor1.enabled = false;
-        clearDisplay(255, 0, 0);
+        reactor.enabled = false;
+        setColor(255, 0, 0);
     } else {
-        reactor1.enabled = true;
-        clearDisplay();
+        reactor.enabled = true;
+        setColor(0, 255, 0);
     }
 
-    drawFlush(display1);
+    drawRect(x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+    print(name);
+    print(": ");
+    print(ceil(level * 100));
+    print("%\n");
 }

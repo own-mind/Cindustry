@@ -11,16 +11,16 @@ abstract class Token{
     var file: String? = null
 
     open fun computeErrorData(){}
-    protected abstract fun createClone(): Token;
+    protected abstract fun createClone(): Token
 
     fun clone(): Token{
-        val clone = createClone();
-        clone.lineNumber = lineNumber;
-        clone.columnNumber = columnNumber;
-        clone.line = line;
-        clone.tokenLength = tokenLength;
-        clone.file = file;
-        return clone;
+        val clone = createClone()
+        clone.lineNumber = lineNumber
+        clone.columnNumber = columnNumber
+        clone.line = line
+        clone.tokenLength = tokenLength
+        clone.file = file
+        return clone
     }
 }
 
@@ -87,11 +87,12 @@ data class WordToken(
 ) : Token() {
     companion object{
         val TYPES = listOf("number", "string", "content", "bool", "building", "any", "void", "vararg")
-        val KEYWORDS = listOf("use", "if", "while", "for", "return", "break", "continue", "global", "const", "as", "import", "foreach", "in", "...")
+        val KEYWORDS = listOf("use", "if", "while", "for", "return", "break", "continue", "global", "const", "as", "import", "foreach", "in", "...", "struct")
     }
 
-    fun assertNotKeyword() {
+    fun assertNotKeyword() : WordToken {
         assert("Symbol must not be a keyword") { !TYPES.contains(word) && !KEYWORDS.contains(word) }
+        return this
     }
 
     override fun createClone(): Token = this.copy()
@@ -209,7 +210,7 @@ data class OperationToken(
             return "EMPTY SIDE"
         }
 
-        override fun createClone(): Token = this;
+        override fun createClone(): Token = this
     }
 
     fun isFlat(): Boolean{
@@ -346,7 +347,7 @@ data class ForEachToken(
     }
 
     override fun createClone(): Token = this.copy()
-    override fun getAllExecutableTokens(): List<ExecutableToken> = doBlock.statements;
+    override fun getAllExecutableTokens(): List<ExecutableToken> = doBlock.statements
 }
 
 data class ReturnToken(
@@ -398,12 +399,20 @@ data class FunctionDeclarationToken(
     override fun createClone(): Token = this.copy()
 }
 
+data class StructToken(
+    var name: String,
+    var fields: List<InitializationToken>
+) : Token() {
+    override fun createClone(): Token = this.copy()
+}
+
 data class FileToken(
     var name: String,
     var imports: MutableList<ImportToken>,
     var globalVariables: MutableList<InitializationToken>,
     var enums: MutableList<EnumToken>,
-    var functions: MutableList<FunctionDeclarationToken>
+    var functions: MutableList<FunctionDeclarationToken>,
+    var structs: MutableList<StructToken>
 ) : Token() {
     override fun toString(): String {
         return "FILE($functions)"
@@ -495,5 +504,5 @@ fun <T : Token> T.deepCopy(): T {
     }
 
     @Suppress("UNCHECKED_CAST")
-    return t as T;
+    return t as T
 }

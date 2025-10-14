@@ -60,13 +60,19 @@ open class Type(val name: String, private val value: String? = null){
     data object CONTENT : Type("CONTENT")
     data object UNIT : Type("UNIT")
     data object ENUM : Type("ENUM")
+    data object STRUCT : Type("STRUCT")
     data object VARARG : Type("VARARG")
 
     companion object {
         const val ENUM_NAME: String = "ENUM_VALUE"
+        const val STRUCT_NAME: String = "STRUCT"
 
         fun enum(name: String): Type{
             return Type(ENUM_NAME, name)
+        }
+
+        fun struct(name: String): Type{
+            return Type(STRUCT_NAME, name)
         }
 
         fun values(): Array<Type> {
@@ -86,6 +92,7 @@ open class Type(val name: String, private val value: String? = null){
                 "UNIT" -> UNIT
                 "ENUM" -> ENUM
                 "VARARG" -> VARARG
+                "STRUCT" -> STRUCT
                 else -> throw IllegalArgumentException("No object org.cindustry.transpiler.Types.$value")
             }
         }

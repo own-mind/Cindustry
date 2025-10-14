@@ -5,7 +5,7 @@ import org.cindustry.transpiler.Type
 
 class Parser(private val lexer: Lexer) {
     fun parse(fileName: String): FileToken{
-        val result = FileToken(fileName, ArrayList(), ArrayList(), ArrayList(), ArrayList()).file(fileName)
+        val result = FileToken(fileName, ArrayList(), ArrayList(), ArrayList(), ArrayList(), ArrayList()).file(fileName)
         while (!lexer.ended())
             parseOnFileLevel(result)
 
@@ -65,6 +65,9 @@ class Parser(private val lexer: Lexer) {
 
                     lexer.strictNext<PunctuationToken>()
                     file.imports.add(ImportToken(result))
+                }
+                "struct" -> {
+                    file.structs.add(parseStruct())
                 }
                 else -> {
                     file.functions.add(parseFunction())
@@ -402,6 +405,16 @@ class Parser(private val lexer: Lexer) {
         }
 
         parameters.filter { it.const == null }.forEach{ it.const = true }
+    }
+
+    fun parseStruct(): StructToken {
+        lexer.strictNext<WordToken>()
+        val name = lexer.strictNext<WordToken>().assertNotKeyword()
+
+        return StructToken(
+            name.word,
+            delimiter("{", ";", "}", { parseInitialization(lexer.strictNext()) })
+        )
     }
 
     private fun <T: Token?> delimiter(start: String, separator: String, end: String, parser: () -> T, separatorIgnorePredicate: (T) -> Boolean = { false }): List<T>{

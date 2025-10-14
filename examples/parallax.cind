@@ -1,0 +1,12 @@
+import math;
+/*
+use parallax1;
+use parallax2;
+use parallax3;
+use cell1 as targets;
+*/
+
+void main() {
+    printf("{0} - {0} - {0} - {0}", 1, 2, 3, 4);
+}
+

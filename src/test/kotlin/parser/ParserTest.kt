@@ -50,6 +50,11 @@ class ParserTest {
             
                 return b++; 
             }
+            
+            struct S {
+                number a;
+                number b;
+            }
         """.trimIndent()
 
         val parser = Parser(Lexer(CharStream(file, "test.cind")))
@@ -116,6 +121,11 @@ class ParserTest {
                     ))),
                     ReturnToken(WordToken("return"), OperationToken(OperatorToken("++"), VariableToken(WordToken("b")), OperationToken.EmptySide()))
                 )))
+        ),mutableListOf(
+                StructToken("S", mutableListOf(
+                    InitializationToken(WordToken("number"), WordToken("a"), null),
+                    InitializationToken(WordToken("number"), WordToken("b"), null),
+                ))
         )).toString(), parser.parse("test").toString())
     }
 }

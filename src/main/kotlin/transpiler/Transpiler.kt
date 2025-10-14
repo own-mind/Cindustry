@@ -72,11 +72,16 @@ class Transpiler(private val fileToken: FileToken, private val directory: File) 
     // TODO those conflicts can be easily avoided wih proper imports but not for now
     private fun mergeObjects(files: HashSet<FileToken>) {
         for (file in files) {
-            val conflictCandidate = objectsRegistry.enums.find { it.name in file.enums.map { i -> i.name.word } }
-            if (conflictCandidate != null)
-                throw TokenException(TokenException.IMPORT, "Enum '${conflictCandidate.name}' from '${conflictCandidate.from}' conflicts with '${conflictCandidate.name}' at '${file.name}'")
+            val conflictEnum = objectsRegistry.enums.find { it.name in file.enums.map { i -> i.name.word } }
+            if (conflictEnum != null)
+                throw TokenException(TokenException.IMPORT, "Enum '${conflictEnum.name}' from '${conflictEnum.from}' conflicts with '${conflictEnum.name}' at '${file.name}'")
+
+            val conflictStruct = objectsRegistry.structs.find { it.name in file.structs.map { i -> i.name } }
+            if (conflictStruct != null)
+                throw TokenException(TokenException.IMPORT, "Struct '${conflictStruct.name}' from '${conflictStruct.from}' conflicts with '${conflictStruct.name}' at '${file.name}'")
 
             file.enums.forEach { objectsRegistry.addEnum(it, file.name) }
+            file.structs.forEach { objectsRegistry.addStruct(it, file.name) }
         }
     }
 
@@ -171,7 +176,7 @@ class Transpiler(private val fileToken: FileToken, private val directory: File) 
     }
 
     private fun transpileForEach(token: ForEachToken) {
-        val (source, matches) = when (token.from) {
+         val (source, matches) = when (token.from) {
             ForEachToken.VARARGS -> {
                 if (token.groupVars != null)
                     throw ParserException("Only foreach using variable matching allow for group arguments", token)
