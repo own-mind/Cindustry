@@ -81,6 +81,22 @@ internal class DummyToken() : Token() {
 }
 
 // LEXER LEVEL
+data class ContentToken(
+    var content: String
+) : ExpressionToken() {
+    override fun createClone(): Token = this.copy()
+
+    fun properContent(): String {
+        val builder = StringBuilder()
+
+        for (c in content) {
+            if (c.isUpperCase()) builder.append("-")
+            builder.append(c.lowercase())
+        }
+
+        return builder.toString()
+    }
+}
 
 data class WordToken(
     var word: String

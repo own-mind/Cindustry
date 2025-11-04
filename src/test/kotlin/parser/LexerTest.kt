@@ -8,7 +8,7 @@ class LexerTest {
 
     @Test
     fun simple() {
-        val lexer = Lexer(CharStream("word /* comment */ 1 ,-.24 .25 // comment\n + >= a. word(); \"abc\"", "test.cind"))
+        val lexer = Lexer(CharStream("word /* comment */ 1 ,-.24 .25 // comment\n + >= a. word(); \"abc\" @thorium", "test.cind"))
 
         var next = lexer.next()
         assertEquals(WordToken("word"), next)
@@ -51,5 +51,8 @@ class LexerTest {
 
         next = lexer.next()
         assertEquals(StringToken("abc"), next)
+
+        next = lexer.next()
+        assertEquals(ContentToken("thorium"), next)
     }
 }

@@ -1,0 +1,58 @@
+import draw;
+import math;
+
+use display1 as screen;
+use message1 as message;
+use bank1 as data;
+use node1 as input;
+
+global const number SCREEN_Y = 80;
+global const number SCREEN_X = 80;
+global const number DATA_SIZE = 512;
+
+void main() {
+    number dataIndex = 0;
+    number max = 14000;
+    number min = 8000;
+
+    setColor(228, 208, 10);
+    while (true) {
+        number dataInput = node1.powerNetIn - node1.powerNetOut;
+        if (dataInput > max) {
+            max = dataInput;
+        } else if (dataInput < min) {
+            min = dataInput;
+        }
+
+        data[dataIndex] = dataInput;
+
+        clearDisplay();
+
+        number yc = floor((max - min) / SCREEN_Y);
+        number previous = 40;
+        for (number i = 0; i < SCREEN_X; i++) {
+            number idx = i + dataIndex - SCREEN_X;
+            if (idx >= DATA_SIZE) idx -= DATA_SIZE;
+            else if (idx < 0) idx += DATA_SIZE;
+
+            number y = floor((data[idx] - min) / yc);
+            drawLine(i - 1, previous, i, y);
+            previous = y;
+        }
+
+        dataIndex++;
+        if (dataIndex >= DATA_SIZE) {
+            dataIndex -= DATA_SIZE;
+        }
+
+        drawFlush(screen);
+
+        print("Value: ");
+        print(dataInput);
+        print("\nMax: ");
+        print(max);
+        print("\nMin: ");
+        print(min);
+        printFlush(message);
+    }
+}

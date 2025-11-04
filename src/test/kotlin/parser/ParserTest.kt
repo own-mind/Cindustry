@@ -21,8 +21,10 @@ class ParserTest {
             
             void main(){
                 cell1[0];
+                content c = @thoriumReactor;
                 const Enum g = Enum.FIRST;
                 number x = a++ * 4;
+                bool level = reactor.totalLiquids / reactor.liquidCapacity > COOLANT_THRESHOLD;
                 
                 for(;;)
                     doCall();
@@ -70,9 +72,14 @@ class ParserTest {
             mutableListOf(
             FunctionDeclarationToken(WordToken("main"), WordToken("void"), listOf(), CodeBlockToken(listOf(
                 ArrayAccessToken(VariableToken(WordToken("cell1")), NumberToken("0")),
+                InitializationToken(WordToken("content"), WordToken("c"), ContentToken("thoriumReactor")),
                 InitializationToken(WordToken("Enum"), WordToken("g"), FieldAccessToken(VariableToken(WordToken("Enum")), WordToken("FIRST")), const = true),
                 InitializationToken(WordToken("number"), WordToken("x"), OperationToken(
                     OperatorToken("*"), OperationToken(OperatorToken("++"), VariableToken(WordToken("a")), OperationToken.EmptySide()), NumberToken("4"))),
+                InitializationToken(WordToken("bool"), WordToken("level"), OperationToken(
+                    OperatorToken(">"), OperationToken(OperatorToken("/"), FieldAccessToken(VariableToken(WordToken("reactor")),
+                        WordToken("totalLiquids")), FieldAccessToken(VariableToken(WordToken("reactor")),
+                        WordToken("liquidCapacity"))), VariableToken(WordToken("COOLANT_THRESHOLD")))),
                 ForToken(
                     null,null,null,
                     CodeBlockToken(listOf(CallToken(WordToken("doCall"), listOf())))
