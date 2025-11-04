@@ -314,7 +314,7 @@ class Transpiler(private val fileToken: FileToken, private val directory: File) 
         variableStack.remove(token.doBlock)
 
         val conditionJump =
-            JumpInstruction(if (condition == "true") "always" else condition, startId, nextId())
+            JumpInstruction(if (condition == "true" || condition == "1") "always" else condition, startId, nextId())
         writeJumpInstruction(conditionJump)
 
         jumpToConditionInstruction?.jumpToId = conditionId ?: throw TokenException(TokenException.SYNTAX,"Illegal while block", token)
@@ -398,7 +398,7 @@ class Transpiler(private val fileToken: FileToken, private val directory: File) 
     private fun transpileOperationStatement(token: OperationToken) {
         // We don't care if it is ++x or x++, because we don't use return value
         val increment = token.operator.operator in listOf("++", "--")
-        val assigmentComposition =
+        val assignmentComposition =
             token.operator.operator != "=" && token.operator.operator in OperatorToken.ASSIGMENT_OPERATION
         if ((token.operator.operator !in OperatorToken.ASSIGMENT_OPERATION || (token.left !is AssignableToken)) && !increment)
             throw TokenException(TokenException.SYNTAX, "Invalid expression", token)
@@ -464,7 +464,7 @@ class Transpiler(private val fileToken: FileToken, private val directory: File) 
         val value = if (increment) TypedExpression("1", Type.NUMBER, false)
         else transpileExpressionWithReference(
             token.right,
-            DependedValue(if (assigmentComposition) null else variableTyped)
+            DependedValue(if (assignmentComposition) null else variableTyped)
         )
 
         if (variable is VariableToken)
@@ -494,6 +494,7 @@ class Transpiler(private val fileToken: FileToken, private val directory: File) 
 
     private fun transpileExpressionWithReference(value: ExpressionToken, dependedVariable: DependedValue = DependedValue(null)): TypedExpression {
         if (value is TypedToken) return value.value
+        if (value is ContentToken) return TypedExpression("@" + value.properContent(), Type.CONTENT, false)
         if (value is OperationToken.EmptySide) return TypedExpression("EMPTY", Type.ANY, false)
         if (value is NumberToken) return TypedExpression(value.number, Type.NUMBER, false)
         if (value is BooleanToken) return TypedExpression(if (value.value) "1" else "0", Type.BOOL, false)
@@ -598,7 +599,7 @@ class Transpiler(private val fileToken: FileToken, private val directory: File) 
     override fun createBuffer(type: Type) =
         TypedExpression(variableStack.requestBufferVariable(), type, false)
 
-    private fun transpileOperationChain(value: OperationToken, buffer: TypedExpression, dependedVariable: DependedValue, shortAssigmentPossible: Boolean = true): TypedExpression {
+    private fun transpileOperationChain(value: OperationToken, buffer: TypedExpression, dependedVariable: DependedValue, shortAssignmentPossible: Boolean = true): TypedExpression {
         if (value.isFlat()){
             val incremental = value.operator.operator in listOf("++", "--")
 
@@ -607,7 +608,7 @@ class Transpiler(private val fileToken: FileToken, private val directory: File) 
                 val valueToken = if (incremental) NumberToken("1") else value.right
 
                 val typed = variable.getTyped()
-                if (shortAssigmentPossible) {
+                if (shortAssignmentPossible) {
                     transpileExpression(value)
                     return typed
                 } else {
@@ -627,7 +628,7 @@ class Transpiler(private val fileToken: FileToken, private val directory: File) 
                 }
             } else if (incremental) {
                 val variableTyped = (value.left as VariableToken).getTyped(false)
-                if (shortAssigmentPossible) {
+                if (shortAssignmentPossible) {
                     variableTyped.addAfter = arrayOf("op ${getOperationName(value.operator.operator)} ${variableTyped.value} ${variableTyped.value} 1")
                     return variableTyped
                 } else {
@@ -652,7 +653,7 @@ class Transpiler(private val fileToken: FileToken, private val directory: File) 
             return transpileFlatOperation(left, right, dependedVariable, operation, value, buffer)
         } else {
             val propagateLeft = value.left is OperationToken
-            val shortAssigment = isShortAssigmentPossible(value.left, value.right)
+            val shortAssignment = isShortAssignmentPossible(value.left, value.right)
             val prepareBufferFunction: (TypedExpression, OperationToken) -> TypedExpression = { b, o ->
                 if (!b.compatible(TypedExpression("", getReturnType(o), false)))
                     createBuffer(getReturnType(o))
@@ -664,7 +665,7 @@ class Transpiler(private val fileToken: FileToken, private val directory: File) 
                 else transpileOperationChain(
                 value.left as OperationToken,
                 prepareBufferFunction(buffer, value.left as OperationToken),
-                DependedValue(null), shortAssigment
+                DependedValue(null), shortAssignment
             )
 
             val right: TypedExpression = if (value.right !is OperationToken) transpileExpressionWithReference(value.right)
@@ -672,7 +673,7 @@ class Transpiler(private val fileToken: FileToken, private val directory: File) 
                     value.right as OperationToken,
                     if (propagateLeft) createBuffer(getReturnType(value.right as OperationToken))
                         else prepareBufferFunction.invoke(buffer, value.right as OperationToken),
-                    DependedValue(null), shortAssigment
+                    DependedValue(null), shortAssignment
                 )
 
             val operationToken = OperationToken(value.operator, left.toToken(), right.toToken())
@@ -694,7 +695,7 @@ class Transpiler(private val fileToken: FileToken, private val directory: File) 
         }
     }
 
-    private fun isShortAssigmentPossible(left: ExpressionToken, right: ExpressionToken, finish: Boolean = false): Boolean {
+    private fun isShortAssignmentPossible(left: ExpressionToken, right: ExpressionToken, finish: Boolean = false): Boolean {
         val operations = OperatorToken.ASSIGMENT_INCREMENT_OPERATION.toMutableList()
         operations.remove("=")
 
@@ -706,7 +707,7 @@ class Transpiler(private val fileToken: FileToken, private val directory: File) 
         }
         return !(left is OperationToken && left.operator.operator in operations
                 && leftGetter.invoke(left) == rightGetter.invoke(right))
-                && !(!finish && !isShortAssigmentPossible(right, left, true))
+                && !(!finish && !isShortAssignmentPossible(right, left, true))
     }
 
     private fun transpileFlatOperation(left: TypedExpression, right: TypedExpression, dependedVariable: DependedValue,
@@ -759,7 +760,8 @@ class Transpiler(private val fileToken: FileToken, private val directory: File) 
 
     private fun getVariable(name: String, token: Token?): VariableData {
         val functionScope = getFunctionScope()
-        return variableStack.stack.filter { it.scope.functionScope in listOf(functionScope, VariableStack.GLOBAL_SCOPE) }.find { it.name() == name}
+        return variableStack.stack.filter { it.scope.functionScope in listOf(functionScope, VariableStack.GLOBAL_SCOPE) }.find { it.name() == name }
+            ?: variableStack.stack.filter { it.scope.functionScope == VariableStack.GLOBAL_SCOPE }.find { it.name() == (token as? VariableToken)?.name?.word }
             ?: throw TokenException(TokenException.NAME, "Variable '$name' is not defined in this scope", token)
     }
 

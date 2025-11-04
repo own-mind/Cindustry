@@ -61,6 +61,9 @@ class Lexer(private val stream: CharStream) {
         if (this.canParseWord())
             return this.parseWord()
 
+        if (stream.peek() == '@')
+            return this.parseContent()
+
         if (this.canParseString())
             return this.parseString()
 
@@ -71,6 +74,16 @@ class Lexer(private val stream: CharStream) {
             return PunctuationToken(stream.next().toString()).loadData(stream).columnNumber(stream.columnNumber - 1)
 
         throw ParserException("Invalid token", DummyToken(stream))
+    }
+
+    private fun parseContent(): ContentToken {
+        val token = ContentToken("").loadData(stream)
+
+        stream.next()
+        while (!stream.ended() && (stream.peek().isLetter() || stream.peek().isDigit() || stream.peek() == '_'))
+            token.content += stream.next().toString()
+
+        return token.tokenLength(token.content.length)
     }
 
     private fun canParseString(): Boolean = stream.peek() == '"'
@@ -114,7 +127,7 @@ class Lexer(private val stream: CharStream) {
             token.word = stream.takeWhile { it != '`' }
             stream.next()
         } else {
-            while (stream.peek().isLetter() || stream.peek().isDigit() || stream.peek() == '_')
+            while (!stream.ended() && (stream.peek().isLetter() || stream.peek().isDigit() || stream.peek() == '_'))
                 token.word += stream.next().toString()
         }
 

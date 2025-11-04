@@ -11,16 +11,16 @@ abstract class Token{
     var file: String? = null
 
     open fun computeErrorData(){}
-    protected abstract fun createClone(): Token;
+    protected abstract fun createClone(): Token
 
     fun clone(): Token{
-        val clone = createClone();
-        clone.lineNumber = lineNumber;
-        clone.columnNumber = columnNumber;
-        clone.line = line;
-        clone.tokenLength = tokenLength;
-        clone.file = file;
-        return clone;
+        val clone = createClone()
+        clone.lineNumber = lineNumber
+        clone.columnNumber = columnNumber
+        clone.line = line
+        clone.tokenLength = tokenLength
+        clone.file = file
+        return clone
     }
 }
 
@@ -81,6 +81,22 @@ internal class DummyToken() : Token() {
 }
 
 // LEXER LEVEL
+data class ContentToken(
+    var content: String
+) : ExpressionToken() {
+    override fun createClone(): Token = this.copy()
+
+    fun properContent(): String {
+        val builder = StringBuilder()
+
+        for (c in content) {
+            if (c.isUpperCase()) builder.append("-")
+            builder.append(c.lowercase())
+        }
+
+        return builder.toString()
+    }
+}
 
 data class WordToken(
     var word: String
@@ -209,7 +225,7 @@ data class OperationToken(
             return "EMPTY SIDE"
         }
 
-        override fun createClone(): Token = this;
+        override fun createClone(): Token = this
     }
 
     fun isFlat(): Boolean{
@@ -346,7 +362,7 @@ data class ForEachToken(
     }
 
     override fun createClone(): Token = this.copy()
-    override fun getAllExecutableTokens(): List<ExecutableToken> = doBlock.statements;
+    override fun getAllExecutableTokens(): List<ExecutableToken> = doBlock.statements
 }
 
 data class ReturnToken(
@@ -495,5 +511,5 @@ fun <T : Token> T.deepCopy(): T {
     }
 
     @Suppress("UNCHECKED_CAST")
-    return t as T;
+    return t as T
 }

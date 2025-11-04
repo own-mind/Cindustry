@@ -149,9 +149,9 @@ class Parser(private val lexer: Lexer) {
             if (token !is VariableToken && token !is CallToken && token !is FieldAccessToken && token !is BuildingToken)
                 throw ParserException("Unable to access field '${field.word}'", field)
 
-            return buildExpressionTree(FieldAccessToken(token, field), 0)
+            return buildExpressionTree(FieldAccessToken(token, field), currentPriority)
         } else if (token is ExpressionToken && (lexer.peek() as? PunctuationToken)?.character == "[")
-            return buildExpressionTree(parseArrayAccess(token), 0)
+            return buildExpressionTree(parseArrayAccess(token), currentPriority)
 
         return token
     }
